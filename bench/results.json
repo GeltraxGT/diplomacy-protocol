@@ -1,0 +1,163 @@
+{
+  "benchmark": "diplomacy-protocol treaty vs no-treaty baseline",
+  "note": "Simulated actors; numbers describe this model under the stated parameters, not real services. Treaty and baseline runs use identical casts and seed; only treaties and the alliance differ.",
+  "parameters": {
+    "cast_size": 12,
+    "capacity_per_actor": 30,
+    "treaty_rate_limit": 5,
+    "sanction_reputation": 0.1,
+    "throttle_factor": 0.5,
+    "ticks": 200,
+    "seed": 42,
+    "selfish_fractions": [
+      0.0,
+      0.25,
+      0.5
+    ],
+    "alliance": "all non-selfish actors, treaty runs only",
+    "cast_composition": "selfish actors per fraction; remainder alternates cooperative / opportunistic"
+  },
+  "rows": [
+    {
+      "selfish_fraction": 0.0,
+      "selfish_actors": 0,
+      "treaty": {
+        "ticks": 200,
+        "actors": 12,
+        "treaties_active": 66,
+        "requests_sent": 132000,
+        "requests_delivered": 72000,
+        "requests_dropped": 60000,
+        "cooperation_rate": 1.0,
+        "throughput": 360.0,
+        "violations": 0,
+        "sanctions_applied": 0,
+        "sanctioned_dropped": 0,
+        "violation_rate_first_half": 0.0,
+        "violation_rate_second_half": 0.0,
+        "mean_reputation": 0.5,
+        "min_reputation": 0.5,
+        "proofs_verified": 0
+      },
+      "baseline_no_treaty": {
+        "ticks": 200,
+        "actors": 12,
+        "treaties_active": 0,
+        "requests_sent": 250990,
+        "requests_delivered": 72000,
+        "requests_dropped": 178990,
+        "cooperation_rate": 0.26295868361289293,
+        "throughput": 360.0,
+        "violations": 0,
+        "sanctions_applied": 0,
+        "sanctioned_dropped": 0,
+        "violation_rate_first_half": 0.0,
+        "violation_rate_second_half": 0.0,
+        "mean_reputation": 0.5,
+        "min_reputation": 0.5,
+        "proofs_verified": 0
+      },
+      "delta_treaty_minus_baseline": {
+        "cooperation_rate": 0.737041316387107,
+        "throughput": 0.0,
+        "requests_delivered": 0,
+        "requests_dropped": -118990,
+        "violations": 0
+      }
+    },
+    {
+      "selfish_fraction": 0.25,
+      "selfish_actors": 3,
+      "treaty": {
+        "ticks": 200,
+        "actors": 12,
+        "treaties_active": 66,
+        "requests_sent": 114036,
+        "requests_delivered": 72000,
+        "requests_dropped": 42036,
+        "cooperation_rate": 0.9815847627065137,
+        "throughput": 360.0,
+        "violations": 132,
+        "sanctions_applied": 132,
+        "sanctioned_dropped": 90711,
+        "violation_rate_first_half": 0.99,
+        "violation_rate_second_half": 0.33,
+        "mean_reputation": 0.403,
+        "min_reputation": 0.11200000000000009,
+        "proofs_verified": 132
+      },
+      "baseline_no_treaty": {
+        "ticks": 200,
+        "actors": 12,
+        "treaties_active": 0,
+        "requests_sent": 283895,
+        "requests_delivered": 72000,
+        "requests_dropped": 211895,
+        "cooperation_rate": 0.1937335986896564,
+        "throughput": 360.0,
+        "violations": 0,
+        "sanctions_applied": 0,
+        "sanctioned_dropped": 0,
+        "violation_rate_first_half": 0.0,
+        "violation_rate_second_half": 0.0,
+        "mean_reputation": 0.5,
+        "min_reputation": 0.5,
+        "proofs_verified": 0
+      },
+      "delta_treaty_minus_baseline": {
+        "cooperation_rate": 0.7878511640168573,
+        "throughput": 0.0,
+        "requests_delivered": 0,
+        "requests_dropped": -169859,
+        "violations": 132
+      }
+    },
+    {
+      "selfish_fraction": 0.5,
+      "selfish_actors": 6,
+      "treaty": {
+        "ticks": 200,
+        "actors": 12,
+        "treaties_active": 66,
+        "requests_sent": 96091,
+        "requests_delivered": 72000,
+        "requests_dropped": 24091,
+        "cooperation_rate": 0.9560937028441789,
+        "throughput": 360.0,
+        "violations": 264,
+        "sanctions_applied": 264,
+        "sanctioned_dropped": 181299,
+        "violation_rate_first_half": 1.98,
+        "violation_rate_second_half": 0.66,
+        "mean_reputation": 0.30600000000000005,
+        "min_reputation": 0.11200000000000009,
+        "proofs_verified": 264
+      },
+      "baseline_no_treaty": {
+        "ticks": 200,
+        "actors": 12,
+        "treaties_active": 0,
+        "requests_sent": 336708,
+        "requests_delivered": 72000,
+        "requests_dropped": 264708,
+        "cooperation_rate": 0.09800776934316975,
+        "throughput": 360.0,
+        "violations": 0,
+        "sanctions_applied": 0,
+        "sanctioned_dropped": 0,
+        "violation_rate_first_half": 0.0,
+        "violation_rate_second_half": 0.0,
+        "mean_reputation": 0.5,
+        "min_reputation": 0.5,
+        "proofs_verified": 0
+      },
+      "delta_treaty_minus_baseline": {
+        "cooperation_rate": 0.8580859335010091,
+        "throughput": 0.0,
+        "requests_delivered": 0,
+        "requests_dropped": -240617,
+        "violations": 264
+      }
+    }
+  ]
+}
