@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Diplomacy Protocol command line.
+
+Usage:
+    diplomacy demo [--ticks N] [--seed N]
+    diplomacy bench [--ticks N] [--seed N] [--output PATH]
+    diplomacy sim [--ticks N] [--seed N] [--no-treaties]
+
+    demo   short summary of one treaty-world run (mixed cast)
+    bench  treaty vs no-treaty benchmark; writes bench/results.json
+    sim    metrics JSON for one run
+
+Exit codes: 0 success, 2 usage error, 1 runtime error. One documented
+exception: `bench` propagates the benchmark's exit 2 when the
+`diplomacy` core package is absent, because the benchmark contract is
+"core not importable -> exit 2, write nothing, never fabricate".
+
+Simulation research example with simulated actors; not a production
+governance system. Python standard library only.
+"""
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+USAGE = __doc__.strip()
+
+
+def load_core():
+    try:
+        import diplomacy
+    except Exception:
+        return None
+    return diplomacy
+
+
+def parse_options(args, allowed):
+    """Parse --name value / --flag options. Returns dict or None on usage error."""
+    options = {}
+    index = 0
+    while index < len(args):
+        name = args[index]
+        if name not in allowed:
+            return None
+        if allowed[name] == "flag":
+            options[name] = True
+            index += 1
+        else:
+            if index + 1 >= len(args):
+                return None
+            options[name] = args[index + 1]
+            index += 2
+    return options
+
+
+def int_option(options, name, default):
+    raw = options.get(name)
+    if raw is None:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
+
+def cmd_demo(args):
+    options = parse_options(args, {"--ticks": "value", "--seed": "value"})
+    if options is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    ticks = int_option(options, "--ticks", 100)
+    seed = int_option(options, "--seed", 42)
+    if ticks is None or seed is None or ticks < 1:
+        print(USAGE, file=sys.stderr)
+        return 2
+
+    core = load_core()
+    if core is None:
+        print("error: diplomacy core package is not importable",
+              file=sys.stderr)
+        return 1
+    try:
+        world = core.make_world(scenario="mixed", seed=seed, treaties=True)
+        metrics = world.run(ticks)
+    except Exception as exc:
+        print("error: demo run failed: %s" % exc, file=sys.stderr)
+        return 1
+
+    print("Diplomacy Protocol demo (simulated actors, treaties on)")
+    print("ticks=%d seed=%d actors=%s treaties_active=%s"
+          % (ticks, seed, metrics.get("actors"),
+             metrics.get("treaties_active")))
+    print("cooperation_rate=%.3f throughput=%.2f delivered=%s dropped=%s"
+          % (metrics.get("cooperation_rate", 0.0),
+             metrics.get("throughput", 0.0),
+             metrics.get("requests_delivered"),
+             metrics.get("requests_dropped")))
+    print("violations=%s sanctions_applied=%s sanctioned_dropped=%s "
+          "proofs_verified=%s"
+          % (metrics.get("violations"), metrics.get("sanctions_applied"),
+             metrics.get("sanctioned_dropped"),
+             metrics.get("proofs_verified")))
+    print("violation_rate first_half=%.3f second_half=%.3f"
+          % (metrics.get("violation_rate_first_half", 0.0),
+             metrics.get("violation_rate_second_half", 0.0)))
+    print("mean_reputation=%.3f min_reputation=%.3f"
+          % (metrics.get("mean_reputation", 0.0),
+             metrics.get("min_reputation", 0.0)))
+    return 0
+
+
+def cmd_sim(args):
+    options = parse_options(
+        args,
+        {"--ticks": "value", "--seed": "value", "--no-treaties": "flag"},
+    )
+    if options is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    ticks = int_option(options, "--ticks", 100)
+    seed = int_option(options, "--seed", 42)
+    if ticks is None or seed is None or ticks < 1:
+        print(USAGE, file=sys.stderr)
+        return 2
+
+    core = load_core()
+    if core is None:
+        print("error: diplomacy core package is not importable",
+              file=sys.stderr)
+        return 1
+    try:
+        world = core.make_world(
+            scenario="mixed",
+            seed=seed,
+            treaties=not options.get("--no-treaties", False),
+        )
+        metrics = world.run(ticks)
+    except Exception as exc:
+        print("error: sim run failed: %s" % exc, file=sys.stderr)
+        return 1
+    print(json.dumps(metrics, indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_bench(args):
+    # Delegate to bench/benchmark.py so the CLI and the script can never
+    # disagree about parameters or the no-fabrication rule. Its exit
+    # codes propagate: 0 success, 2 usage/core-absent, 1 runtime error.
+    bench_path = REPO_ROOT / "bench" / "benchmark.py"
+    spec = importlib.util.spec_from_file_location("diplomacy_benchmark",
+                                                  bench_path)
+    if spec is None or spec.loader is None:
+        print("error: could not load %s" % bench_path, file=sys.stderr)
+        return 1
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+        return module.main(args)
+    except SystemExit as exc:  # argparse usage errors / --help
+        return int(exc.code or 0)
+    except Exception as exc:
+        print("error: bench failed: %s" % exc, file=sys.stderr)
+        return 1
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        print(USAGE, file=sys.stderr)
+        return 2
+    command, rest = argv[0], argv[1:]
+    if command in ("-h", "--help", "help"):
+        print(USAGE)
+        return 0
+    if command == "demo":
+        return cmd_demo(rest)
+    if command == "bench":
+        return cmd_bench(rest)
+    if command == "sim":
+        return cmd_sim(rest)
+    print("error: unknown command %r\n\n%s" % (command, USAGE),
+          file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
