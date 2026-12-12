@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diplomacy Protocol — treaty map demo</title>
+<meta name="description" content="In-browser simulation, simulated actors: services negotiate treaties, violations are proven, sanctions and reputation decide who gets served.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite">
+  <div class="loading-card">
+    <p class="loading-title">Loading treaty map…</p>
+    <p>Seeding the same simulated actors and load for a fair treaty on/off comparison.</p>
+  </div>
+</div>
+
+<header>
+  <p class="eyebrow">Diplomacy Protocol</p>
+  <h1>Treaties, violations, sanctions — on one map</h1>
+  <p class="lede">Services sign rate treaties. Break one and a verifiable proof record triggers
+  sanctions: reputation loss and throttling, enforced collectively by the victim's alliance.
+  Reputation then decides who gets served first when capacity is scarce.</p>
+  <p class="honest"><strong>Honest label:</strong> in-browser simulation, simulated actors.
+  This page mirrors the protocol rules in JavaScript; it is a simulation research example,
+  not a production governance system and not an IETF document.</p>
+</header>
+
+<main>
+  <section class="controls" aria-label="Simulation controls">
+    <button id="btn-play" type="button" aria-pressed="false">▶ Play</button>
+    <button id="btn-step" type="button">Step one tick</button>
+    <button id="btn-reset" type="button">Reset (same seed)</button>
+    <label class="toggle" for="toggle-treaties">
+      <input id="toggle-treaties" type="checkbox" checked>
+      <span>Treaties &amp; sanctions <strong id="toggle-state">ON</strong></span>
+    </label>
+    <span class="tick" aria-live="off">Tick <strong id="tick-count">0</strong></span>
+    <p class="keys">Keyboard: <kbd>P</kbd> play/pause · <kbd>S</kbd> step · <kbd>T</kbd> treaties on/off ·
+    <kbd>R</kbd> reset · <kbd>Tab</kbd> reaches every control and actor node.</p>
+    <p class="compare">Toggling treaties restarts from the <em>identical seeded load</em> — same actors,
+    same strategies, same seed — so the counters below compare treaties vs no treaties fairly.</p>
+  </section>
+
+  <section class="counters" aria-label="Counters">
+    <div class="counter"><span class="counter-label">Cooperation rate</span>
+      <strong id="count-cooperation">—</strong><span class="counter-note">compliant / sent</span></div>
+    <div class="counter"><span class="counter-label">Delivered</span>
+      <strong id="count-delivered">0</strong><span class="counter-note">requests served (capacity-bound)</span></div>
+    <div class="counter"><span class="counter-label">Violations</span>
+      <strong id="count-violations">0</strong><span class="counter-note">proven, with proof records</span></div>
+    <div class="counter"><span class="counter-label">Sanctions</span>
+      <strong id="count-sanctions">0</strong><span class="counter-note">reputation + throttle applied</span></div>
+    <div class="counter"><span class="counter-label">Dropped</span>
+      <strong id="count-dropped">0</strong><span class="counter-note">unserved or sanction-gated</span></div>
+  </section>
+
+  <div class="layout">
+    <section class="map-card" aria-label="Treaty map">
+      <h2>Treaty map</h2>
+      <p class="map-note">Nodes are actors (labelled with strategy and reputation in words).
+      Lines are active treaties. Dashed outlines group alliances. A flashing edge with a
+      <strong>“violation”</strong> badge marks a proven breach this tick — never colour alone.</p>
+      <svg id="map" viewBox="0 0 720 520" role="group"
+           aria-label="Map of simulated actors, treaty edges and alliance groups"></svg>
+      <ul class="legend">
+        <li><span class="swatch coop"></span> cooperative actor</li>
+        <li><span class="swatch selfish"></span> selfish actor</li>
+        <li><span class="swatch opport"></span> opportunistic actor</li>
+        <li><span class="swatch edge"></span> active treaty edge</li>
+        <li><span class="swatch alliance"></span> alliance group (dashed)</li>
+      </ul>
+      <p id="actor-detail" class="actor-detail" aria-live="polite">
+        Select an actor node (click, tap, or Tab + Enter) to read its status in words.</p>
+    </section>
+
+    <aside>
+      <section class="panel" aria-label="Actor status in words">
+        <h2>Reputation &amp; sanctions, in words</h2>
+        <ul id="actor-list" class="actor-list"></ul>
+      </section>
+      <section class="panel" aria-label="Event log">
+        <h2>Event log</h2>
+        <ol id="log" class="log" aria-live="polite"></ol>
+      </section>
+    </aside>
+  </div>
+
+  <section class="rules">
+    <h2>The rules being simulated</h2>
+    <ol>
+      <li><strong>Treaty:</strong> a signed pair agreement — at most <em>rate_limit</em> requests per tick each way.</li>
+      <li><strong>Violation:</strong> exceeding the limit under an active treaty creates a proof record
+        (in the Python core, a SHA-256 hash over the canonical fields that anyone can re-verify).</li>
+      <li><strong>Sanction:</strong> the violator loses reputation and is throttled toward the victim
+        <em>and every member of the victim's alliance</em> for 20 ticks; excess is dropped at the gate.</li>
+      <li><strong>Reputation:</strong> receivers serve higher-reputation senders first, so trust has
+        consequences. Quiet ticks slowly restore reputation toward 0.5 — sanctions bite, but are
+        not permanent exile unless violations repeat.</li>
+      <li><strong>Baseline:</strong> switch treaties off and the identical seeded cast floods freely —
+        watch cooperation and delivered requests, not just the colours.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p>Diplomacy Protocol · in-browser simulation, simulated actors · zero external resources ·
+  vanilla HTML/CSS/JS. The authoritative model is the Python core in this repository.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
